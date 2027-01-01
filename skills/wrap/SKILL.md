@@ -93,6 +93,25 @@ Print, in the terminal:
 - Uncommitted files, if any, as a plain list — so the user can decide whether to commit before closing.
 - If today is **Friday** (or later with no digest this week): one line suggesting `/obsidian-digest`.
 
+### 7. Daily Inbox
+
+- Append one dated block to the Daily Inbox note in the vault: the path in
+  `daily_inbox.path` from `obsidian-config.json`, default `00-INBOX/Daily Inbox.md`.
+  If the note doesn't exist, create it with a `# Daily Inbox` heading first.
+- Append at the end of the note; never rewrite or reorder earlier blocks. Read the note,
+  then write it back with the version check, so a concurrent edit isn't lost.
+- Block shape, 2–4 lines under the heading, drawn from steps 1–5:
+
+  ```markdown
+  ### <YYYY-MM-DD HH:mm> — <Project>
+  - **Moved:** <what changed today, one line>
+  - **Next:** <the resume doc's first next step>
+  ```
+
+- Same gates as the other vault writes: skip it under the config gate in Preconditions,
+  and queue it via `.agents/pending-sync.json` if the vault is unreachable. Print one line
+  with the note's path when done.
+
 ## Voice
 
 Calm, factual, no celebration. This is a status write, not a retrospective. Follow

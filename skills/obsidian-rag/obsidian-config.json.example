@@ -71,6 +71,9 @@
     "cadence_days": 7,
     "sites": []
   },
+  "daily_inbox": {
+    "path": "00-INBOX/Daily Inbox.md"
+  },
   "publishing_calendar": {
     "path": "Areas/Publishing Calendar.md"
   },
