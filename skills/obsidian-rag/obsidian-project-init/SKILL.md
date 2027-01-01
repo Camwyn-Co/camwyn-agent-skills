@@ -16,23 +16,15 @@ Connects the active codebase to your central Obsidian knowledge vault (resolved 
 
 When triggered:
 
-1. **Resolve Provider & Vault Target**:
-   - Check `.agents/obsidian-config.json` for `provider` (defaults to `"auto"`) and `default_vault` (e.g. resolve `<VaultName>`).
-   - Route all vault actions (`search_vault`, `create_directory`, `create_note`, `read_note`, `edit_note`) through the active provider (Headless MCP `obsidian_*` tools or Obsidian Local REST API endpoints).
-   - If unsure, missing, or on error, call provider vault listing to confirm available vaults.
+1. **Resolve Vault Target**:
+   - Check `.agents/obsidian-config.json` for `default_vault` (e.g. resolve `<VaultName>`).
+   - All vault actions (search, create folder, create note, read, edit) go through the headless Obsidian MCP server.
+   - If unsure, missing, or on error, list the vaults the server has mounted to confirm which are available.
 
 2. **Inspect Current Codebase Context & Workspace Topology**:
-   - **Git Worktree Detection**:
-     - Check if running inside a git worktree (`git rev-parse --git-dir` vs `git rev-parse --git-common-dir`).
-     - If inside a worktree:
-       - Set `is_worktree: true`
-       - Resolve parent repo name and current branch name (`git branch --show-current`).
-       - Canonical project target path: `Projects/<Org>/<ParentProject>/Worktrees/<branch>/` (or `Projects/<ParentProject>/Worktrees/<branch>/`).
-   - **Organization / Multi-Repo Namespace**:
-     - Check git remote URL (e.g. `github.com:<Org>/<Repo>` or `git@...:<Org>/<Repo>.git`).
-     - If `organization_nesting` is enabled in `obsidian-config.json` or an organization is detected:
-       - Prefix path: `Projects/<Org>/<ProjectName>/`
-     - Otherwise, default to flat path: `Projects/<ProjectName>/`.
+   - **Project Path**: `Projects/<ProjectName>/`, where `<ProjectName>` is the repo folder name
+     unless `project_aliases` in `obsidian-config.json` maps it elsewhere (an alias containing
+     `/` is used as a full vault path).
    - **Tech Stack**: Detected languages, frameworks, major dependencies.
    - **Repo Status**: Git remote URL, current branch, brief summary of repository purpose.
 
@@ -51,7 +43,7 @@ If no note matches the project target path under `Projects/`:
 1. **Create Project Directory**:
    - Call `obsidian_create_directory`:
      - `vault`: `"<VaultName>"`
-     - `path`: `"<TargetProjectPath>"` (e.g. `Projects/<ProjectName>` or `Projects/<Org>/<ProjectName>/Worktrees/<branch>`)
+     - `path`: `"<TargetProjectPath>"` (e.g. `Projects/<ProjectName>`)
 
 2. **Initialize `<TargetProjectPath>/Overview.md`** — this is the note every agent re-reads on
    every grounding call, so keep it plain-text and fact-dense. Nothing in it should require
@@ -100,14 +92,8 @@ tags:
   - [[<TargetProjectPath>/Design Tokens|Custom Design Tokens]] *(if overriding global)*
 ```
 
-   Only add a `Visual Board:` quick link and a `## 📊 Live Project Queries (Dataview)` block
-   if `dataview.enabled` is true; only add the Mermaid subsystem diagram and the
-   `Dashboard.canvas` companion (step 4 below) if `visual_boards.enabled` is true in
-   `.agents/obsidian-config.json`. Treat the key as `true` if the config predates this option
-   (don't silently strip Canvas boards from a vault that already relies on them) but default
-   new vaults to `false` per `obsidian-setup`. These are human-in-Obsidian conveniences —
-   an agent reading this note over MCP gets no value from a diagram it can't render, so don't
-   spend the tokens on it unless someone will actually open the app to look.
+   Keep it plain markdown: no Canvas boards, Mermaid diagrams, or Dataview queries. An agent
+   reading this note over MCP gets no value from something it can't render.
 
 3. **Initialize `<TargetProjectPath>/Decisions.md`**:
    - Call `obsidian_create_note`:
@@ -129,35 +115,10 @@ This log records significant architectural, voice, styling, and structural choic
 ---
 ```
 
-4. **Initialize Visual Dashboard Canvas (`<TargetProjectPath>/Dashboard.canvas`)** — only if
-   `visual_boards.enabled` (or `visual_boards.generate_canvas`) is `true`; skip this step
-   entirely otherwise and don't link to a canvas that doesn't exist:
-   - Call `obsidian_create_note`:
-     - `vault`: `"<VaultName>"`
-     - `path`: `"<TargetProjectPath>/Dashboard.canvas"`
-     - `content`: JSON canvas structure connecting project nodes in a visual 2x2 grid:
-       ```json
-       {
-         "nodes": [
-           {"id": "node-overview", "type": "file", "file": "<TargetProjectPath>/Overview.md", "x": 0, "y": 0, "width": 450, "height": 340},
-           {"id": "node-decisions", "type": "file", "file": "<TargetProjectPath>/Decisions.md", "x": 500, "y": 0, "width": 450, "height": 340},
-           {"id": "node-worklog", "type": "file", "file": "<TargetProjectPath>/Worklog.md", "x": 0, "y": 380, "width": 450, "height": 340},
-           {"id": "node-tasks", "type": "file", "file": "<TargetProjectPath>/Tasks.md", "x": 500, "y": 380, "width": 450, "height": 340}
-         ],
-         "edges": [
-           {"id": "e-ov-dec", "fromNode": "node-overview", "toNode": "node-decisions", "fromSide": "right", "toSide": "left"},
-           {"id": "e-ov-work", "fromNode": "node-overview", "toNode": "node-worklog", "fromSide": "bottom", "toSide": "top"},
-           {"id": "e-ov-tasks", "fromNode": "node-overview", "toNode": "node-tasks", "fromSide": "bottom", "toSide": "top"}
-         ]
-       }
-       ```
-
-5. **Confirm to User**:
-   - Emit a clean summary of newly created Obsidian notes (list `Dashboard.canvas` only if it
-     was actually created per step 4):
+4. **Confirm to User**:
+   - Emit a clean summary of newly created Obsidian notes:
      - `<TargetProjectPath>/Overview.md`
      - `<TargetProjectPath>/Decisions.md`
-     - `<TargetProjectPath>/Dashboard.canvas` *(only when `visual_boards.enabled` is true)*
 
 ---
 
@@ -181,16 +142,13 @@ If a matching project note is found (e.g. `Projects/<ProjectName>/Overview.md` o
      - Compare against documented subsystems in `Overview.md`.
      - Detect: new architectural components (e.g., newly added `rules/`, `plugins/`, `api/`, `services/`, `packages/`).
 
-   - **Vector 3: Companion Notes & Visual Canvas Links**:
+   - **Vector 3: Companion Notes & Quick Links**:
      - Check if companion notes exist in `<TargetProjectPath>/`:
        - `Decisions.md` (ADR log)
        - `Worklog.md` (Engineering worklog)
        - `Tasks.md` (Tasks and backlog ledger)
-       - `Dashboard.canvas` (Interactive visual workspace) — **only if `visual_boards.enabled`
-         is true**; if it's false, a missing canvas is expected, not drift.
      - Check `## Quick Links` in `Overview.md`.
-     - Detect: missing companion notes, or missing wiki-links `[[<TargetProjectPath>/...]]`;
-       flag a missing `Dashboard.canvas` only when `visual_boards.enabled` is true.
+     - Detect: missing companion notes, or missing wiki-links `[[<TargetProjectPath>/...]]`.
 
    - **Vector 4: Repository & Git State**:
      - Compare current git branch, remote URL (`git remote get-url origin`), and workspace path against frontmatter `repo_path` and status.
@@ -205,7 +163,7 @@ If a matching project note is found (e.g. `Projects/<ProjectName>/Overview.md` o
    |---|---|---|---|
    | **Tech Stack** | `[<found_in_repo>]` | `[<found_in_note>]` | ⚠️ Outdated / New additions |
    | **Subsystems** | `[<found_subsystems>]` | `[<documented_subsystems>]` | ⚠️ Undocumented directories |
-   | **Visual & Links**| `[<existing_companion_notes>]` | `[<linked_in_quick_links>]` | ⚠️ Missing canvas or wiki-links |
+   | **Companions & Links**| `[<existing_companion_notes>]` | `[<linked_in_quick_links>]` | ⚠️ Missing companion notes or wiki-links |
    | **Git / Branch** | `<current_branch>` | `<documented_state>` | ℹ️ Metadata update |
    ```
 
@@ -214,12 +172,9 @@ If a matching project note is found (e.g. `Projects/<ProjectName>/Overview.md` o
 
    - **Option 1: Surgical Non-Destructive Reconciliation (Recommended)**:
      - Surgically update `tech_stack` in YAML frontmatter.
-     - Update or append new subsystems under `## Architecture & Tech Stack` (and refresh the
-       Mermaid diagram only if one is already present — don't add one that wasn't there).
-     - If `visual_boards.enabled` is true, ensure `<TargetProjectPath>/Dashboard.canvas` exists
-       (bootstrap if missing); if false, leave it absent.
+     - Update or append new subsystems under `## Architecture & Tech Stack`.
      - Populate missing wiki-links under `## Quick Links` to point to `Decisions.md`,
-       `Worklog.md`, and `Tasks.md` (plus `Dashboard.canvas` only when it exists).
+       `Worklog.md`, and `Tasks.md`.
      - **Preserve all custom descriptions, manual notes, and user text byte-for-byte**.
      - Call `obsidian_edit_note` with `operation: "replace"` and `if_match: "<etag>"`.
    - **Option 2: Append Drift Audit Log**:

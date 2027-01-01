@@ -25,7 +25,7 @@ distilled here.
 
 - **This session's project only.** Resolve it from the repo (`git rev-parse --show-toplevel`,
   then `project_aliases` in `obsidian-config.json`) → `Projects/<Project>/` in the vault.
-  Cross-project rollups are the job of `/obsidian-digest`, not `wrap`.
+  No cross-project rollups.
 - If arguments were passed, treat them as the focus for tomorrow and shape the resume
   doc's **Goal** and **Next steps** around them.
 
@@ -91,7 +91,6 @@ Print, in the terminal:
 - What was written to the vault (Overview / Tasks / Worklog / Decisions / _Resume), each a path.
 - Anything skipped and why (config gate, MCP down, nothing to distill).
 - Uncommitted files, if any, as a plain list — so the user can decide whether to commit before closing.
-- If today is **Friday** (or later with no digest this week): one line suggesting `/obsidian-digest`.
 
 ### 7. Daily Inbox
 

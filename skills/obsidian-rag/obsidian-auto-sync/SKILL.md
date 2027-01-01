@@ -22,19 +22,11 @@ Before executing any sync action, read `.agents/obsidian-config.json`:
    - For commits: verify `auto_sync.on_commit == true`
    - For tasks/TODOs: verify `auto_sync.on_todo == true`
    - For decisions: verify `auto_sync.on_decision == true`
-3. **Resolve Provider & Vault**:
-   - Check `provider` in `.agents/obsidian-config.json` (defaults to `"auto"`).
-   - If `"auto"`: prefer MCP toolset (`obsidian_*`), falling back to Local REST API (`127.0.0.1:27124`).
+3. **Resolve Vault**:
    - Use `default_vault` from `.agents/obsidian-config.json` (e.g. `<VaultName>`).
-4. **Resolve Project Target Path & Worktree Awareness**:
-   - Check if current workspace is a **Git Worktree**:
-     - If `git rev-parse --git-dir` differs from `git-common-dir`:
-       - Target folder: `Projects/<ParentProject>/Worktrees/<branch>/` (or `Projects/<Org>/<ParentProject>/Worktrees/<branch>/`).
-       - Commits log to the branch worktree's `Worklog.md`.
-       - Major architectural decisions link or roll up into parent `Decisions.md`.
-   - Otherwise, resolve standard project path:
-     - If organization nesting is detected/configured: `Projects/<Org>/<ProjectName>/`.
-     - Default: `Projects/<ProjectName>/`.
+4. **Resolve Project Target Path**:
+   - `Projects/<ProjectName>/`, where `<ProjectName>` is the repo folder name unless
+     `project_aliases` maps it elsewhere (an alias containing `/` is a full vault path).
    - Set `<TargetProjectPath>` for all subsequent note operations.
 
 ---
@@ -51,7 +43,6 @@ Whenever writing to `Worklog.md`, `Tasks.md`, or `Decisions.md`:
      - `[[<TargetProjectPath>/Decisions|Decisions Log]]`
      - `[[<TargetProjectPath>/Worklog|Worklog]]`
      - `[[<TargetProjectPath>/Tasks|Tasks & Backlog]]`
-     - *(If in a worktree)*: `[[Projects/<ParentProject>/Overview|Parent Project Overview]]`
    - If any link is missing, append it under `## Quick Links` via safe `etag` edit.
 
 ---
@@ -206,20 +197,20 @@ Triggered when an architectural choice, dependency selection, or styling decisio
 
 ---
 
-## 4. Multi-Provider Protocol & Concurrency Protection (Zero Data Loss)
+## 4. Vault Operations & Concurrency Protection (Zero Data Loss)
 
-All vault read/write operations route through the active provider adapter (`headless_mcp` or `local_rest_api`):
+All vault reads and writes go through the headless Obsidian MCP server:
 
-### A. Provider Operations Adapter Table
+### A. Operations
 
-| Operation | Headless MCP Toolset (`headless_mcp`) | Obsidian Local REST API (`local_rest_api`) |
-|---|---|---|
-| **Read Note** | `obsidian_read_note(vault, path)` $\rightarrow$ `{ content, etag }` | `GET /vault/<path>` (with `Accept: text/markdown` or JSON) $\rightarrow$ body + `ETag` header |
-| **Edit / Replace** | `obsidian_edit_note(vault, path, content, operation: "replace", if_match)` | `PUT /vault/<path>` with header `If-Match: <etag>`, body: content |
-| **Append** | `obsidian_edit_note(vault, path, content, operation: "append", if_match)` | `POST /vault/<path>` with header `If-Match: <etag>`, body: content |
-| **Prepend** | `obsidian_edit_note(vault, path, content, operation: "prepend", if_match)` | `PATCH /vault/<path>` with header `Operation: prepend` (or read + prepend + PUT) |
-| **Create Note** | `obsidian_create_note(vault, path, content)` | `PUT /vault/<path>` (new file), body: content |
-| **Search Vault** | `obsidian_search_vault(vault, query, scope)` | `POST /search/simple?query=<query>` |
+| Operation | Headless MCP Toolset |
+|---|---|
+| **Read Note** | `obsidian_read_note(vault, path)` $\rightarrow$ `{ content, etag }` |
+| **Edit / Replace** | `obsidian_edit_note(vault, path, content, operation: "replace", if_match)` |
+| **Append** | `obsidian_edit_note(vault, path, content, operation: "append", if_match)` |
+| **Prepend** | `obsidian_edit_note(vault, path, content, operation: "prepend", if_match)` |
+| **Create Note** | `obsidian_create_note(vault, path, content)` |
+| **Search Vault** | `obsidian_search_vault(vault, query, scope)` |
 
 **`prepend` is frontmatter-blind** — it inserts at byte 0 of the file, ahead of any YAML block,
 not after it. Only safe on a note with no frontmatter. Any note with frontmatter that needs a
@@ -233,18 +224,18 @@ frontmatter in two live `Tasks.md` notes on 2026-09-13 before this warning was a
 
 All updates MUST execute through this bounded exponential backoff loop:
 
-0. **Provider Reachability Check**:
-   - Verify that the active provider (MCP toolset or Local REST API) is responsive.
+0. **Reachability Check**:
+   - Verify that the Obsidian MCP server is responsive.
    - If missing, unconfigured, or connection is dropped:
      - Do NOT crash, throw unhandled exceptions, or block developer git operations.
      - Immediately persist the uncommitted payload to `.agents/pending-sync.json` (or `~/.agents/pending-sync.json`).
      - Emit a clear, non-blocking diagnostic receipt:
-       > ⚠️ **Obsidian Auto-Sync**: Configured provider is unreachable or not running.
-       > Queued update to `.agents/pending-sync.json`. Run `/obsidian-setup` or check provider settings to restore sync.
+       > ⚠️ **Obsidian Auto-Sync**: The Obsidian MCP server is unreachable or not running.
+       > Queued update to `.agents/pending-sync.json`. Run `/obsidian-setup` to restore sync.
      - Terminate the sync attempt gracefully.
 
 1. **Attempt 1**:
-   - Call provider read note: retrieve markdown content and current `etag`.
+   - Read the note: retrieve markdown content and current `etag`.
    - Format the update and dispatch write/edit with `if_match: etag`.
 2. **Attempt 2 (on 412 Precondition Failed)**:
    - Pause briefly (500ms).
