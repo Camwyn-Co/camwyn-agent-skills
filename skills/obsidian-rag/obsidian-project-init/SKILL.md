@@ -29,10 +29,8 @@ When triggered:
    - **Repo Status**: Git remote URL, current branch, brief summary of repository purpose.
 
 3. **Search Obsidian Vault**:
-   - Call `obsidian_search_vault`:
-     - `vault`: `"<VaultName>"`
-     - `query`: `"<ProjectName>"`
-     - `mode`: `"filename"` (and fallback to `"content"` with `scope: "Projects"`)
+   - Search `<VaultName>` for `<ProjectName>` by filename, falling back to a content search
+     within `Projects/`.
 
 ---
 
@@ -41,9 +39,7 @@ When triggered:
 If no note matches the project target path under `Projects/`:
 
 1. **Create Project Directory**:
-   - Call `obsidian_create_directory`:
-     - `vault`: `"<VaultName>"`
-     - `path`: `"<TargetProjectPath>"` (e.g. `Projects/<ProjectName>`)
+   - Create the folder `<TargetProjectPath>` (e.g. `Projects/<ProjectName>`) in `<VaultName>`.
 
 2. **Initialize `<TargetProjectPath>/Overview.md`** — this is the note every agent re-reads on
    every grounding call, so keep it plain-text and fact-dense. Nothing in it should require
@@ -96,7 +92,7 @@ tags:
    reading this note over MCP gets no value from something it can't render.
 
 3. **Initialize `<TargetProjectPath>/Decisions.md`**:
-   - Call `obsidian_create_note`:
+   - Create the note:
 
 ```markdown
 ---
@@ -127,7 +123,7 @@ This log records significant architectural, voice, styling, and structural choic
 If a matching project note is found (e.g. `Projects/<ProjectName>/Overview.md` or single-file `Projects/<ProjectName>.md`):
 
 1. **Read Existing Note**:
-   - Call `obsidian_read_note` on the matched note to inspect frontmatter, current content, and capture `etag`.
+   - Read the matched note to inspect frontmatter and current content; keep its version.
 
 2. **Multi-Vector Drift Analysis**:
    Perform automated drift inspection across 4 vectors:
@@ -176,7 +172,7 @@ If a matching project note is found (e.g. `Projects/<ProjectName>/Overview.md` o
      - Populate missing wiki-links under `## Quick Links` to point to `Decisions.md`,
        `Worklog.md`, and `Tasks.md`.
      - **Preserve all custom descriptions, manual notes, and user text byte-for-byte**.
-     - Call `obsidian_edit_note` with `operation: "replace"` and `if_match: "<etag>"`.
+     - Replace the note, with the version check against the read in step 1.
    - **Option 2: Append Drift Audit Log**:
      - Preserve existing overview note exactly as-is.
      - Append a dated audit entry under `## Drift & Sync Audit` documenting the findings.
@@ -191,7 +187,7 @@ If a matching project note is found (e.g. `Projects/<ProjectName>/Overview.md` o
 
 ## 4. Error Handling & Guardrails
 
-- **MCP Server Missing / Unreachable**: If `obsidian` MCP tools (`obsidian_search_vault`, `obsidian_create_note`, etc.) are not available, halt and advise the user to run `/obsidian-setup` or configure the `obsidian-mcp` server in their agent MCP settings.
-- **Vault Not Connected / Missing**: If the configured vault is unreachable, call `obsidian_list_vaults` and prompt the user to pick an active vault.
-- **Etag Conflict on Edit**: If `obsidian_edit_note` returns a 412/etag mismatch, execute bounded 3-attempt backoff (500ms, 1500ms). If all attempts fail, queue payload to `.agents/pending-sync.json` for later flush.
-- **Never Overwrite Blindly**: Never replace entire note content without preserving existing non-metadata text written by the user. Always use `if_match` revision guards.
+- **MCP Server Missing / Unreachable**: If the Obsidian MCP tools are not available, halt and advise the user to run `/obsidian-setup` or configure the `obsidian-mcp` server in their agent MCP settings.
+- **Vault Not Connected / Missing**: If the configured vault is unreachable, list the vaults the server has mounted and prompt the user to pick an active vault.
+- **Version Conflict on Edit**: If the version check refuses an edit, execute bounded 3-attempt backoff (500ms, 1500ms). If all attempts fail, queue payload to `.agents/pending-sync.json` for later flush.
+- **Never Overwrite Blindly**: Never replace entire note content without preserving existing non-metadata text written by the user. Always edit with the version check.

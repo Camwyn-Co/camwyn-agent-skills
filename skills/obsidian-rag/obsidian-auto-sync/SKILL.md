@@ -36,14 +36,14 @@ Before executing any sync action, read `.agents/obsidian-config.json`:
 Whenever writing to `Worklog.md`, `Tasks.md`, or `Decisions.md`:
 
 1. **Check if `<TargetProjectPath>/Overview.md` exists**:
-   - Call `obsidian_read_note` on `<TargetProjectPath>/Overview.md`.
+   - Read `<TargetProjectPath>/Overview.md`.
    - If missing, bootstrap it via `obsidian-project-init` template.
 2. **Ensure Quick Links Section Contains Target Notes**:
    - Under `## Quick Links`, verify links exist:
      - `[[<TargetProjectPath>/Decisions|Decisions Log]]`
      - `[[<TargetProjectPath>/Worklog|Worklog]]`
      - `[[<TargetProjectPath>/Tasks|Tasks & Backlog]]`
-   - If any link is missing, append it under `## Quick Links` via safe `etag` edit.
+   - If any link is missing, append it under `## Quick Links`, editing with the version check.
 
 ---
 
@@ -60,7 +60,7 @@ Triggered when the agent executes a git commit:
 
 2. **The "1 Milestone per Rollup" Algorithm**:
    Every entry in `Worklog.md` represents **strictly one milestone**:
-   - Call `obsidian_read_note` on `Projects/<ProjectName>/Worklog.md`.
+   - Read `Projects/<ProjectName>/Worklog.md`.
    - Inspect the latest `### [YYYY-MM-DD HH:MM]` block.
    - **Start New Milestone Block** if:
      - The incoming commit is a milestone commit (`feat:`, major refactor, completed ticket).
@@ -112,7 +112,7 @@ Triggered when the agent executes a git commit:
      - Move older milestone blocks to the archive note, keeping the frontmatter, title, and the **latest 5–10 active milestone blocks** in `Worklog.md`.
      - In `Worklog.md`, ensure the archive index link exists beneath the header:
        > 📚 **Archived Milestones**: [[<TargetProjectPath>/Worklog-Archive-<YYYY>|<YYYY> Archive]]
-     - Write archive note and update active `Worklog.md` with `if_match` revision guard.
+     - Write the archive note, then update the active `Worklog.md` with the version check.
      - Emit receipt:
        > 📦 **Obsidian Worklog Rotated**: Archived older entries to `<TargetProjectPath>/Worklog-Archive-<YYYY>.md`.
 
@@ -145,15 +145,14 @@ Triggered when a task, ticket, or major TODO is created, updated, or marked comp
    - **Resolution / Next Steps**: <What was completed or what remains to be done>
    ```
    New entries go newest-first, directly under the frontmatter block (and under the `#
-   <ProjectName> — Tasks & Backlog` heading if scaffolding just ran) — **never** via the raw
-   `prepend` operation from the adapter table below. `prepend` inserts at byte 0 of the file,
-   ahead of the YAML frontmatter itself, corrupting it (confirmed in production: it silently
-   buried frontmatter under a new task block in two live Tasks.md notes on 2026-09-13).
-   Instead: `obsidian_read_note` the current content, splice the new entry in immediately after
-   the closing `---` of the frontmatter (and after the H1/intro line on first scaffold), then
-   write back with `operation: "replace"` and the `if_match` etag from the read. Same rule for
-   any other note where new entries are meant to show newest-first — `prepend` is only safe on
-   a note that has no frontmatter at all.
+   <ProjectName> — Tasks & Backlog` heading if scaffolding just ran) — **never** via a raw
+   prepend. Prepend inserts at byte 0 of the file, ahead of the YAML frontmatter itself,
+   corrupting it (confirmed in production: it silently buried frontmatter under a new task
+   block in two live Tasks.md notes on 2026-09-13). Instead: read the note, splice the new
+   entry in immediately after the closing `---` of the frontmatter (and after the H1/intro
+   line on first scaffold), then replace the whole note with the version check from that
+   read. Same rule for any other note where new entries are meant to show newest-first —
+   prepend is only safe on a note that has no frontmatter at all.
 
 ### C. Decision Sync (`Decisions.md`)
 Triggered when an architectural choice, dependency selection, or styling decision is finalized:
@@ -203,19 +202,22 @@ All vault reads and writes go through the headless Obsidian MCP server:
 
 ### A. Operations
 
-| Operation | Headless MCP Toolset |
+| Operation | What it does |
 |---|---|
-| **Read Note** | `obsidian_read_note(vault, path)` $\rightarrow$ `{ content, etag }` |
-| **Edit / Replace** | `obsidian_edit_note(vault, path, content, operation: "replace", if_match)` |
-| **Append** | `obsidian_edit_note(vault, path, content, operation: "append", if_match)` |
-| **Prepend** | `obsidian_edit_note(vault, path, content, operation: "prepend", if_match)` |
-| **Create Note** | `obsidian_create_note(vault, path, content)` |
-| **Search Vault** | `obsidian_search_vault(vault, query, scope)` |
+| **Read** | Read the note; keep its content and version. |
+| **Replace** | Write the whole note back, with the version check against that read. |
+| **Append** | Add content at the end of the note, with the version check. |
+| **Prepend** | Add content at byte 0 of the note, with the version check (see the warning below). |
+| **Create** | Create a new note at a path. |
+| **Search** | Search the vault by query, optionally within a folder. |
 
-**`prepend` is frontmatter-blind** — it inserts at byte 0 of the file, ahead of any YAML block,
+The version check means the edit is refused if the note changed since you read it. Use it on
+every edit of an existing note.
+
+**Prepend is frontmatter-blind** — it inserts at byte 0 of the file, ahead of any YAML block,
 not after it. Only safe on a note with no frontmatter. Any note with frontmatter that needs a
-newest-first insertion (see Task Sync below) must instead read the note, splice the new content
-in right after the closing `---`, and write back with `replace` + `if_match`. This corrupted
+newest-first insertion (see Task Sync above) must instead read the note, splice the new content
+in right after the closing `---`, and replace the note with the version check. This corrupted
 frontmatter in two live `Tasks.md` notes on 2026-09-13 before this warning was added.
 
 ---
@@ -235,17 +237,17 @@ All updates MUST execute through this bounded exponential backoff loop:
      - Terminate the sync attempt gracefully.
 
 1. **Attempt 1**:
-   - Read the note: retrieve markdown content and current `etag`.
-   - Format the update and dispatch write/edit with `if_match: etag`.
-2. **Attempt 2 (on 412 Precondition Failed)**:
+   - Read the note: keep its content and version.
+   - Format the update and edit the note with the version check.
+2. **Attempt 2 (version check refused)**:
    - Pause briefly (500ms).
-   - Re-read note to get fresh content and new `etag`.
+   - Re-read the note to get fresh content and its new version.
    - Re-apply delta to latest content and retry edit.
-3. **Attempt 3 (on 412 Precondition Failed)**:
+3. **Attempt 3 (version check refused)**:
    - Pause with jitter (1500ms).
    - Re-read note and re-attempt edit.
 4. **Final Failure Handling (Persist to Replay Queue)**:
-   - If Attempt 3 fails with 412 (note is being actively edited in Obsidian desktop):
+   - If Attempt 3 is refused too (the note is being actively edited in Obsidian desktop):
      - Append the uncommitted payload to `.agents/pending-sync.json` (or `~/.agents/pending-sync.json`):
        ```json
        {
@@ -274,9 +276,9 @@ Triggered automatically before any new sync event OR on-demand when the user run
    - If empty or missing, notify: `All Obsidian sync items are up to date. Queue is empty.`
 2. **Drain Items**:
    - For each queued item in chronological order:
-     - Attempt safe `obsidian_read_note` $\rightarrow$ `etag` $\rightarrow$ `obsidian_edit_note`.
+     - Read the note, then edit it with the version check.
      - On success: remove item from queue.
-     - On 412 failure: leave in queue for subsequent flush.
+     - If the version check refuses it: leave it in the queue for a later flush.
 3. **Persist State**:
    - Write remaining items back to `.agents/pending-sync.json` (or remove file if queue is empty).
    - Emit receipt:

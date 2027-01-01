@@ -19,7 +19,7 @@
   "adrs_per_context_limit": 5,
   "ai_context": {
     "enabled": true,
-    "path": "AI CONTEXT.md"
+    "path": "AI-CONTEXT.md"
   },
   "auto_sync": {
     "enabled": true,

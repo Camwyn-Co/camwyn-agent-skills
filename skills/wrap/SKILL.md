@@ -50,7 +50,7 @@ distilled here.
 ### 2. Distill working docs → `Overview.md`
 
 - Read `.ai/` roadmap files and any `.scratch/<feature>/` touched today.
-- Read `Projects/<Project>/Overview.md` (capture etag). Update **only** a single
+- Read `Projects/<Project>/Overview.md`, then edit it with the version check. Update **only** a single
   `## Current Focus` block (create it just under the frontmatter/intro if missing):
   2–5 lines — what's active, what moved today, what's next. Do not rewrite the rest
   of Overview; `obsidian-project-init` owns its structure.
@@ -61,7 +61,7 @@ distilled here.
 ### 3. Worklog rollup
 
 - Run `obsidian-sync flush "<repo root>"` to drain `.agents/pending-sync.json`.
-- Open `Projects/<Project>/Worklog.md` (etag). Fold any raw CLI-appended blocks from
+- Read `Projects/<Project>/Worklog.md`, then edit it with the version check. Fold any raw CLI-appended blocks from
   this session into proper **1-Milestone-per-Rollup** entries per
   `obsidian-live-sync.md` (supporting commits roll up under the milestone; a feature
   completion or major refactor caps the block). Don't merge distinct milestones.
@@ -70,7 +70,7 @@ distilled here.
 
 - Any architectural / library / API-contract / rejected-alternative decision made this
   session that isn't yet an ADR → append a structured ADR to
-  `Projects/<Project>/Decisions.md` (etag-guarded). Skip routine fixes and renames.
+  `Projects/<Project>/Decisions.md` (read it, then edit with the version check). Skip routine fixes and renames.
 
 ### 5. Resume document
 
@@ -78,8 +78,8 @@ distilled here.
   If `handoff` is unavailable, produce those same eight sections inline:
   `Goal` · `Current state` · `Next steps` · `Open questions / blockers` · `Key context` ·
   `Pointers` · `Suggested skills` (drop the temp-file step).
-- Write the body to `Projects/<Project>/_Resume.md` via `obsidian_edit_note`
-  (operation `replace`, etag-guarded), with a first line `> Wrapped <YYYY-MM-DD HH:mm> — <branch>`.
+- Write the body to `Projects/<Project>/_Resume.md`, replacing the note with the version
+  check, with a first line `> Wrapped <YYYY-MM-DD HH:mm> — <branch>`.
   This file is **rolling**: each wrap overwrites it.
 - Ensure `Overview.md` `## Quick Links` has a `[[_Resume]]` entry.
 

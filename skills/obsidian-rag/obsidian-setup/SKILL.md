@@ -105,25 +105,25 @@ files directly. The Obsidian desktop app doesn't need to be open.
 Validate that the vault adheres to Tiago Forte's **PARA** organizational model:
 
 1. **Projects Directory (`Projects/`)**:
-   - Query `obsidian_search_vault` with `scope: "Projects"`.
+   - Search the vault within `Projects/`.
    - Purpose: Active repositories, codebases, deliverables, and goal-oriented initiatives.
-   - If missing, create `Projects/` via `obsidian_create_directory`.
+   - If missing, create the `Projects/` folder.
 
 2. **Areas Directory (`Areas/`)**:
-   - Query `obsidian_search_vault` with `scope: "Areas"`.
+   - Search the vault within `Areas/`.
    - Purpose: Ongoing standards, architectural principles, voice/tone rules, and design systems.
    - *Legacy Fallback*: If `System/` exists, ask user if they want to retain it or migrate to `Areas/`.
-   - If missing and no `System/` exists, create `Areas/` via `obsidian_create_directory`.
+   - If missing and no `System/` exists, create the `Areas/` folder.
 
 3. **Resources Directory (`Resources/`)**:
-   - Query `obsidian_search_vault` with `scope: "Resources"`.
+   - Search the vault within `Resources/`.
    - Purpose: Reference libraries, external API specs, prompt playbooks, and cheat-sheets.
-   - If missing, create `Resources/` via `obsidian_create_directory`.
+   - If missing, create the `Resources/` folder.
 
 4. **Archives Directory (`Archives/`)**:
-   - Query `obsidian_search_vault` with `scope: "Archives"`.
+   - Search the vault within `Archives/`.
    - Purpose: Inactive projects, deprecated architectures, and rotated historical worklogs (`Archives/Worklogs/`).
-   - If missing, create `Archives/` via `obsidian_create_directory`.
+   - If missing, create the `Archives/` folder.
 
 ---
 
@@ -213,12 +213,10 @@ Shared reference materials, API contracts, prompt packs, and technical cheatshee
 
 ---
 
-## 3.5 The AI Constitution (`AI CONTEXT.md`)
+## 3.5 The AI Constitution (`AI-CONTEXT.md`)
 
-Check for `<vault_root>/<ai_context.path>` (default `AI CONTEXT.md` at vault root — this must
-match whatever filename `obsidian-rag-grounding` actually looks for; don't let the two drift).
-This
-is the one note every downstream skill (`obsidian-rag-grounding` first and foremost) reads
+Check for `<vault_root>/<ai_context.path>` (default `AI-CONTEXT.md` at vault root, the same
+default `obsidian-rag-grounding` reads; don't let the two drift). This is the one note every downstream skill (`obsidian-rag-grounding` first and foremost) reads
 before anything else — voice thesis, banned vocabulary, archetype rules, and non-negotiable
 operational guardrails, all in one short file.
 
