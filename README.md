@@ -1,6 +1,6 @@
 # Camwyn Agent Skills
 
-> A curated collection of custom AI agent skills for Antigravity, Claude Code, Cursor, and Gemini CLI, enabling persistent knowledge management, IDE-wide telemetry, and advanced workflow automation.
+> A curated collection of custom AI agent skills for Claude Code, Cursor, and other SKILL.md-aware agents, built around an Obsidian vault as persistent agent memory.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
@@ -10,7 +10,7 @@
 
 **`camwyn-agent-skills`** is the central, unified repository for all custom AI agent skills, plugins, and workflow suites created by Camwyn.
 
-All skills in this repository can be installed or live-linked (via NTFS Directory Junctions on Windows or symlinks on Unix) directly into your workspace's `.agents/skills/` or global `~/.gemini/config/skills/` directory.
+All skills in this repository can be installed or live-linked (via NTFS Directory Junctions on Windows or symlinks on Unix) into `~/.agents/skills/` and, when Claude Code is installed, `~/.claude/skills/`.
 
 ---
 
@@ -30,7 +30,14 @@ camwyn-agent-skills/
 │
 ├── rules/                         # Autonomous agent behavioral rules
 │   ├── obsidian-live-sync.md      # Auto-sync on commits, tasks, and decisions
-│   └── content-mirror-sync.md     # Keep declared repo<->vault content mirrors from drifting
+│   ├── content-mirror-sync.md     # Keep declared repo<->vault content mirrors from drifting
+│   ├── git-writing.md             # Commit/PR voice: Conventional Commits, no AI slop
+│   ├── atomic-commit-workflow.md  # Docs -> scaffold -> red -> green -> refactor commit order
+│   ├── file-edit-hygiene.md       # Preserve encoding and line endings in scripted rewrites
+│   ├── frontend-reactive-state.md # Native CSS first; prop-for-that for runtime state
+│   ├── pre-launch-ux-gate.md      # Run website-audit before calling UI work done
+│   ├── publishing-calendar-cadence.md # Surface due calendar rows (publishing_calendar.path)
+│   └── site-audit-cadence.md      # Catch-up site audits for site_audit.sites
 │
 ├── hooks/                         # Claude Code hook adapters (wire into ~/.claude/settings.json)
 │   ├── cc-session-start.ps1       # SessionStart: briefing + auto-drain the live-sync queue
@@ -38,10 +45,9 @@ camwyn-agent-skills/
 │
 ├── scripts/                       # Sync engines invoked by the CLI, hooks, and git hooks
 │
+├── retired/                       # Skills and scripts no longer installed (kept for reference)
+│
 └── skills/
-    ├── audit-skills/              # IDE-wide dual-pass telemetry & skill auditor
-    │   └── SKILL.md
-    │
     ├── wrap/                      # End-of-day close-out; extends handoff, distills to vault
     │   └── SKILL.md
     │
@@ -59,15 +65,11 @@ camwyn-agent-skills/
         │   └── SKILL.md
         ├── obsidian-auto-sync/    # Autonomous commit, task, and decision logger
         │   └── SKILL.md
-        ├── obsidian-index/        # Master PARA Map of Content (MOC) & Canvas generator
+        ├── obsidian-index/        # Master PARA Map of Content (MOC) generator
         │   └── SKILL.md
         ├── obsidian-vault-audit/  # Vault health, link integrity, mirror-drift & inbox-backlog diagnostic auditor
         │   └── SKILL.md
-        ├── obsidian-mirror/       # Establish/re-sync a repo<->vault content mirror pair
-        │   └── SKILL.md
-        ├── obsidian-status/       # On-demand "what needs my attention" briefing (not a scheduled job)
-        │   └── SKILL.md
-        └── obsidian-digest/       # Automated weekly/monthly executive rollup generator
+        └── obsidian-mirror/       # Establish/re-sync a repo<->vault content mirror pair
             └── SKILL.md
 ```
 
@@ -80,15 +82,13 @@ Bi-directional sync, RAG grounding, and structured Architectural Decision Record
 | Skill | Trigger / Command | Description |
 |---|---|---|
 | **[`obsidian-setup`](skills/obsidian-rag/obsidian-setup/SKILL.md)** | `/obsidian-setup` | Interactive setup wizard. Discovers vaults, sets default vault preferences, validates the **PARA** folder structure (`Projects/`, `Areas/`, `Resources/`, `Archives/`), and configures live-sync. |
-| **[`obsidian-project-init`](skills/obsidian-rag/obsidian-project-init/SKILL.md)** | `/obsidian-init` | Scans vault for current repo, initializes `Projects/<Name>/Overview.md` (with Mermaid maps), `Dashboard.canvas` visual boards, and `Decisions.md`. Supports git worktrees, organization namespaces, and 4-vector drift reconciliation. |
+| **[`obsidian-project-init`](skills/obsidian-rag/obsidian-project-init/SKILL.md)** | `/obsidian-init` | Scans vault for current repo, initializes plain-markdown `Projects/<Name>/Overview.md` and `Decisions.md`, and reconciles drift across 4 vectors. |
 | **[`obsidian-rag-grounding`](skills/obsidian-rag/obsidian-rag-grounding/SKILL.md)** | `/obsidian-rag` | Ingests project overview, recent ADRs, `Areas/` system guidelines, and `Resources/` references with cascading project overrides to ground creative, UI, and coding tasks. |
 | **[`obsidian-decision-sync`](skills/obsidian-rag/obsidian-decision-sync/SKILL.md)** | `/obsidian-decision` | Formats choices into structured ADRs (*Chosen, Rationale, Rejected Alternatives*) with automated superseding detection and bidirectional links. |
 | **[`obsidian-auto-sync`](skills/obsidian-rag/obsidian-auto-sync/SKILL.md)** | Autonomous / `/obsidian-flush` | Automatically records commits to `Worklog.md` (with 1,000-line milestone rotation), tickets to `Tasks.md`, and ADRs to `Decisions.md` with zero-data-loss replay queue. |
-| **[`obsidian-index`](skills/obsidian-rag/obsidian-index/SKILL.md)** | `/obsidian-index` | Compiles an authoritative master Map of Content (`PARA-Index.md`) and interactive spatial visual board (`PARA-Index.canvas`) across all 4 PARA pillars. |
+| **[`obsidian-index`](skills/obsidian-rag/obsidian-index/SKILL.md)** | `/obsidian-index` | Compiles an authoritative master Map of Content (`PARA-Index.md`) across all 4 PARA pillars. |
 | **[`obsidian-vault-audit`](skills/obsidian-rag/obsidian-vault-audit/SKILL.md)** | `/audit-vault` | Multi-vector diagnostic scanner. Audits broken wikilinks, orphan notes, project companion completeness (`Overview`, `Tasks`, `Worklog`, `Decisions`), frontmatter schemas, drifted content mirrors, and a stale inbox backlog, with auto-remediation. |
 | **[`obsidian-mirror`](skills/obsidian-rag/obsidian-mirror/SKILL.md)** | `/obsidian-mirror` | Establishes or re-syncs a declared repo↔vault content mirror — two full, independent, kept-in-sync copies (e.g. a blog post and its vault dispatch), not a canonical-plus-stub pair. |
-| **[`obsidian-status`](skills/obsidian-rag/obsidian-status/SKILL.md)** | `/obsidian-status` | On-demand, ephemeral "what needs my attention" briefing — vault health, mirror drift, inbox backlog, open tasks. Not scheduled; a habit you run, not a job that runs itself. |
-| **[`obsidian-digest`](skills/obsidian-rag/obsidian-digest/SKILL.md)** | `/obsidian-digest` | Automated periodic rollup generator. Consolidates milestones, closed tasks, and ADRs across all active projects into weekly or monthly executive briefing notes. |
 
 ---
 
@@ -101,21 +101,17 @@ operational guardrails in a single fact-dense file, so voice and guardrail drift
 behind five separate lookups. Bootstrap it via `/obsidian-setup` from
 `skills/obsidian-rag/templates/AI-CONTEXT.md.example`.
 
-### 🪶 Visual Boards Are Opt-In (`visual_boards`)
+### 🪶 Plain Markdown Only
 
-Canvas boards and Mermaid diagrams are useful only to someone who opens Obsidian to look at
-them — an agent reading a note over MCP gets zero value from JSON it can't render or a diagram
-it can't see, and pays full token price for it on every read. `visual_boards.enabled` in
-`.agents/obsidian-config.json` controls whether `obsidian-project-init` and `obsidian-index`
-generate `Dashboard.canvas` / `PARA-Index.canvas` / Mermaid subsystem diagrams at all. New
-vaults default to `false`; flip it to `true` if you (or a teammate) actually work inside the
-Obsidian app and want the visual layer.
+Every note the suite writes is plain markdown: no Canvas boards, Mermaid diagrams, or Dataview
+queries. An agent reading a note over MCP gets nothing from JSON it can't render or a diagram it
+can't see, and pays full token price for it on every read.
 
 ### 🏛️ The PARA & BASB (CODE) Architecture
 
 The suite adopts Tiago Forte's **Building a Second Brain (BASB)** and **PARA** methods by default:
 
-* **P — Projects (`Projects/`)**: Active repositories, deliverables, and goal-oriented initiatives (`Overview.md`, `Worklog.md`, `Tasks.md`, `Decisions.md`, `Dashboard.canvas`).
+* **P — Projects (`Projects/`)**: Active repositories, deliverables, and goal-oriented initiatives (`Overview.md`, `Worklog.md`, `Tasks.md`, `Decisions.md`).
 * **A — Areas (`Areas/`)**: Ongoing standards and directives without a fixed end date (`Tone and Voice.md`, `Design Tokens.md`, `Architecture Principles.md`). *(Legacy `System/` folders are automatically supported as fallbacks)*.
 * **R — Resources (`Resources/`)**: Reusable technical cheat-sheets, third-party API contracts, prompt packs, and reference guides.
 * **A — Archives (`Archives/`)**: Completed projects, deprecated architecture logs, and yearly rotated worklogs (`Archives/Worklogs/`).
@@ -124,23 +120,9 @@ The suite adopts Tiago Forte's **Building a Second Brain (BASB)** and **PARA** m
 1. **Capture**: Intercept git commits, tickets, and architectural trade-offs automatically via live-sync hooks.
 2. **Organize**: Route entities directly into their proper PARA bucket.
 3. **Distill**: Consolidate micro-commits into **1 Milestone per Rollup**, extract concise ADRs, and prune noise.
-4. **Express**: Render interactive spatial **`Dashboard.canvas`** boards, Mermaid dependency graphs, and verified production code.
+4. **Express**: Verified production code, grounded in notes an agent can read as plain text.
 
-#### 📊 Dataview Plugin Schema & Dynamic Queries
-All notes generated by the suite follow a unified database schema (`pillar`, `type`, `status`, `tech_stack`, `created_at`, `updated_at`, `tags`):
-- When the community [Dataview](https://github.com/blacksmithgu/obsidian-dataview) plugin is installed in Obsidian, notes embed reactive live queries:
-  - `PARA-Index.md`: Live tables of active projects, area directives, and vault-wide incomplete tasks.
-  - `Overview.md`: Real-time project task board querying `Tasks.md`.
-- Works seamlessly without Dataview: all notes include fully formed markdown fallback tables.
-- Toggle via `obsidian-config.json`: `"dataview": { "enabled": true, "render_dynamic_queries": true }`.
-
----
-
-## 📊 Telemetry & Audit Suite (`skills/audit-skills/`)
-
-| Skill | Trigger / Command | Description |
-|---|---|---|
-| **[`audit-skills`](skills/audit-skills/SKILL.md)** | `/audit-skills` | Analyzes centralized Antigravity transcript logs across all workspaces to report top used skills, dormant skills, and zero-run unused skills. |
+Generated notes share one frontmatter schema (`pillar`, `type`, `status`, `tech_stack`, `created_at`, `updated_at`, `tags`).
 
 ---
 
@@ -149,6 +131,8 @@ All notes generated by the suite follow a unified database schema (`pillar`, `ty
 | Skill | Trigger / Command | Description |
 |---|---|---|
 | **[`wrap`](skills/wrap/SKILL.md)** | `/wrap`, "wrap up", "end of day" | End-of-day close-out. Extends `handoff`: snapshots repo state, distills `.ai/` + `.scratch/` outcomes into the vault `Overview`/`Tasks`/`Worklog`/`Decisions`, drains the live-sync queue, writes a rolling `_Resume.md`, and reports where things stand. Never commits, never pushes. Honors the **Record Ownership** boundary in `rules/obsidian-live-sync.md`. |
+
+Its last step appends a dated block (project, what moved, what's next) to a Daily Inbox note, `00-INBOX/Daily Inbox.md` unless `daily_inbox.path` in `obsidian-config.json` says otherwise.
 
 ---
 
@@ -187,7 +171,7 @@ If you make commits directly in terminal, VS Code Source Control panel, or GitKr
 | Adapter | Event | What it does |
 |---|---|---|
 | `cc-post-bash.ps1` | `PostToolUse` (matcher `Bash`) | After a real `git commit`, runs `obsidian-post-commit.ps1` to queue the milestone. Non-blocking. |
-| `cc-session-start.ps1` | `SessionStart` | Auto-drains a pending `.agents/pending-sync.json` into the vault Worklog (unless `auto_sync.flush_on_session_start` is `false`), and — only if `site_audit.sites` is configured — flags stale site-health reports. Prints nothing when all is current. |
+| `cc-session-start.ps1` | `SessionStart` | Auto-drains a pending `.agents/pending-sync.json` into the vault Worklog (unless `auto_sync.flush_on_session_start` is `false`), and — only if `site_audit.sites` is configured — flags stale site-health reports. Also opt-in: overdue rows in a Publishing Calendar note (`publishing_calendar.path`) and Syncthing vault-sync problems such as a disconnected peer or folder errors (`syncthing_health.enabled`). Prints nothing when all is current. |
 
 ```jsonc
 // ~/.claude/settings.json
@@ -203,16 +187,18 @@ If you make commits directly in terminal, VS Code Source Control panel, or GitKr
 
 | Key | Purpose |
 |---|---|
-| `vault_path` | Absolute path to the Obsidian vault on disk. Also settable via `$env:OBSIDIAN_VAULT_PATH`. Required for any filesystem sync (CLI, hooks, audit, digest). |
+| `vault_path` | Absolute path to the Obsidian vault on disk. Also settable via `$env:OBSIDIAN_VAULT_PATH`. Required for any filesystem sync (CLI, hooks, audit). |
 | `project_aliases` | `{ "<repo folder name>": "<vault project folder>" }` — for nested repos, monorepo subprojects, or renamed repos so commits log to the right project. |
 | `auto_sync.flush_on_session_start` | `false` disables the SessionStart auto-drain. |
 | `site_audit` | `{ "reports_dir", "cadence_days", "sites": { "<domain>": "<report slug>" } }` — opt-in staleness reminders. Empty `sites` = feature off. |
+| `publishing_calendar.path` | Vault-relative note whose queue table rows (`\| **Tue, Sep 15, 2026** \| … \| **Title** \| …`) are flagged when due and not marked Published. Unset = feature off. |
+| `syncthing_health` | `{ "enabled", "peer_name", "runbook" }` — checks the local Syncthing API (Windows) for the named peer and folder errors. `runbook` is an optional vault note named in problem messages. Off by default. |
 
 ---
 
 ### 🖥️ Standalone CLI / CI Sync Companion (`obsidian-sync`)
 
-In addition to interactive agent chat triggers (`/obsidian-flush`, `/audit-vault`, `/obsidian-digest`), the suite includes a standalone, zero-dependency command-line utility in `bin/obsidian-sync` (executable via PowerShell, CMD, or POSIX bash). It is automatically deployed into `~/.agents/bin` by `install.ps1` and `install.sh`.
+In addition to interactive agent chat triggers (`/obsidian-flush`, `/audit-vault`), the suite includes a standalone, zero-dependency command-line utility in `bin/obsidian-sync` (executable via PowerShell, CMD, or POSIX bash). It is automatically deployed into `~/.agents/bin` by `install.ps1` and `install.sh`.
 
 #### Available Commands:
 ```bash
@@ -226,69 +212,20 @@ obsidian-sync flush
 obsidian-sync audit
 obsidian-sync audit -ScaffoldMissing
 
-# Generate executive periodic rollup digest across all active projects
-obsidian-sync digest -Type weekly
-obsidian-sync digest -Type monthly
-obsidian-sync digest -Days 7 -DryRun
-
 # Display command-line usage reference
 obsidian-sync help
 ```
 
 #### CI/CD Pipelines & Background Schedulers
-Because `obsidian-sync` requires zero npm/node runtime dependencies beyond native PowerShell / shell utilities, it can be run directly inside GitHub Actions workflows, pre-push git hooks, or local OS cron jobs to maintain vault health and generate weekly rollups automatically.
+Because `obsidian-sync` requires zero npm/node runtime dependencies beyond native PowerShell / shell utilities, it can be run directly inside GitHub Actions workflows, pre-push git hooks, or local OS cron jobs to keep the vault healthy and the queue drained.
 
 ---
 
-### 🔌 Prerequisites & Provider Setup
+### 🔌 Prerequisites: the Obsidian MCP Server
 
-The Obsidian Suite supports two communication providers depending on your workflow:
+The suite reaches your vault through the headless [`obsidian-mcp`](https://github.com/StevenStavrakis/obsidian-mcp) server, which works on the vault's files directly. The Obsidian desktop app doesn't need to be running.
 
-#### Option A: Headless MCP Server (`obsidian-mcp`) — *Recommended for CLI & Background Agents*
-Direct filesystem access using [`obsidian-mcp`](https://github.com/StevenStavrakis/obsidian-mcp). Operates without needing the Obsidian desktop application running.
-
-Ensure your agent or IDE has the `obsidian` MCP server configured:
-
-##### 1. Antigravity IDE
-Add to `~/.gemini/config/mcp_config.json`:
-- **Windows**:
-  ```json
-  {
-    "mcpServers": {
-      "obsidian": {
-        "command": "cmd.exe",
-        "args": [
-          "/c",
-          "npx",
-          "-y",
-          "obsidian-mcp",
-          "serve",
-          "--vault",
-          "<vault_name>=<path_to_vault>"
-        ]
-      }
-    }
-  }
-  ```
-- **macOS / Linux**:
-  ```json
-  {
-    "mcpServers": {
-      "obsidian": {
-        "command": "npx",
-        "args": [
-          "-y",
-          "obsidian-mcp",
-          "serve",
-          "--vault",
-          "<vault_name>=<path_to_vault>"
-        ]
-      }
-    }
-  }
-  ```
-
-##### 2. Claude Desktop / Claude Code
+##### Claude Desktop / Claude Code
 Add to `claude_desktop_config.json`:
 ```json
 {
@@ -308,29 +245,11 @@ Add to `claude_desktop_config.json`:
 ```
 *(On Windows, use `"command": "cmd.exe"` with `"args": ["/c", "npx", ...]`)*.
 
-##### 3. Cursor
+##### Cursor
 Under **Cursor Settings > Features > MCP Servers**, add a new server:
 - **Name**: `obsidian`
 - **Type**: `command`
 - **Command**: `npx -y obsidian-mcp serve --vault <vault_name>=<path_to_vault>`
-
----
-
-#### Option B: Obsidian Local REST API Plugin — *Recommended for Active Desktop Users*
-Communicates with the [Obsidian Local REST API](https://github.com/coddingtonbear/obsidian-local-rest-api) community plugin running inside Obsidian. Immediately triggers in-app events, Dataview indexing, and Canvas refresh.
-
-1. In Obsidian, go to **Settings > Community plugins > Browse** and install **Local REST API**.
-2. Enable the plugin and copy your generated **API Key** from the plugin settings.
-3. Set your environment variable:
-   - **Windows (PowerShell)**:
-     ```powershell
-     [Environment]::SetEnvironmentVariable("OBSIDIAN_REST_API_KEY", "<your_api_key>", "User")
-     ```
-   - **macOS / Linux (Bash/Zsh)**:
-     ```bash
-     export OBSIDIAN_REST_API_KEY="<your_api_key>"
-     ```
-4. In `.agents/obsidian-config.json`, set `"provider": "local_rest_api"`.
 
 ---
 
