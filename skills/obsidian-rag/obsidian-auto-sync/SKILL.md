@@ -153,6 +153,16 @@ Triggered when a task, ticket, or major TODO is created, updated, or marked comp
    - **Context**: <Brief description of the problem, ticket requirement, or blocker>
    - **Resolution / Next Steps**: <What was completed or what remains to be done>
    ```
+   New entries go newest-first, directly under the frontmatter block (and under the `#
+   <ProjectName> — Tasks & Backlog` heading if scaffolding just ran) — **never** via the raw
+   `prepend` operation from the adapter table below. `prepend` inserts at byte 0 of the file,
+   ahead of the YAML frontmatter itself, corrupting it (confirmed in production: it silently
+   buried frontmatter under a new task block in two live Tasks.md notes on 2026-09-13).
+   Instead: `obsidian_read_note` the current content, splice the new entry in immediately after
+   the closing `---` of the frontmatter (and after the H1/intro line on first scaffold), then
+   write back with `operation: "replace"` and the `if_match` etag from the read. Same rule for
+   any other note where new entries are meant to show newest-first — `prepend` is only safe on
+   a note that has no frontmatter at all.
 
 ### C. Decision Sync (`Decisions.md`)
 Triggered when an architectural choice, dependency selection, or styling decision is finalized:
@@ -210,6 +220,12 @@ All vault read/write operations route through the active provider adapter (`head
 | **Prepend** | `obsidian_edit_note(vault, path, content, operation: "prepend", if_match)` | `PATCH /vault/<path>` with header `Operation: prepend` (or read + prepend + PUT) |
 | **Create Note** | `obsidian_create_note(vault, path, content)` | `PUT /vault/<path>` (new file), body: content |
 | **Search Vault** | `obsidian_search_vault(vault, query, scope)` | `POST /search/simple?query=<query>` |
+
+**`prepend` is frontmatter-blind** — it inserts at byte 0 of the file, ahead of any YAML block,
+not after it. Only safe on a note with no frontmatter. Any note with frontmatter that needs a
+newest-first insertion (see Task Sync below) must instead read the note, splice the new content
+in right after the closing `---`, and write back with `replace` + `if_match`. This corrupted
+frontmatter in two live `Tasks.md` notes on 2026-09-13 before this warning was added.
 
 ---
 
