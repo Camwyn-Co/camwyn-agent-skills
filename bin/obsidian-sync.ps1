@@ -145,6 +145,7 @@ switch ($Command.ToLower()) {
 
         # Drain items into target worklogs
         $flushed = 0
+        $remaining = [System.Collections.ArrayList]::new()
         foreach ($item in $queueItems) {
             $targetPath = if ($item.target_path) { $item.target_path } else { "Projects/$($item.project)/Worklog.md" }
             $fullTarget = Join-Path $vaultPath $targetPath
@@ -171,12 +172,18 @@ switch ($Command.ToLower()) {
                 $flushed++
             } else {
                 Write-Host "  [SKIPPED] Target worklog not found: $fullTarget" -ForegroundColor Red
+                [void]$remaining.Add($item)
             }
         }
 
-        # Clear queue
-        "[]" | Out-File -FilePath $queueFile -Encoding utf8
-        Write-Host "Flushed $flushed milestone(s). Pending queue cleared.`n" -ForegroundColor Cyan
+        # Keep skipped items queued; dropping them silently loses the milestone
+        if ($remaining.Count -eq 0) {
+            "[]" | Out-File -FilePath $queueFile -Encoding utf8
+            Write-Host "Flushed $flushed milestone(s). Pending queue cleared.`n" -ForegroundColor Cyan
+        } else {
+            ConvertTo-Json -InputObject @($remaining) -Depth 6 | Out-File -FilePath $queueFile -Encoding utf8
+            Write-Host "Flushed $flushed milestone(s). $($remaining.Count) left in the queue because their Worklog is missing.`n" -ForegroundColor Yellow
+        }
     }
 
     default {

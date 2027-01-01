@@ -187,7 +187,7 @@ If you make commits directly in terminal, VS Code Source Control panel, or GitKr
 | Adapter | Event | What it does |
 |---|---|---|
 | `cc-post-bash.ps1` | `PostToolUse` (matcher `Bash`) | After a real `git commit`, runs `obsidian-post-commit.ps1` to queue the milestone. Non-blocking. |
-| `cc-session-start.ps1` | `SessionStart` | Auto-drains a pending `.agents/pending-sync.json` into the vault Worklog (unless `auto_sync.flush_on_session_start` is `false`), and — only if `site_audit.sites` is configured — flags stale site-health reports. Prints nothing when all is current. |
+| `cc-session-start.ps1` | `SessionStart` | Auto-drains a pending `.agents/pending-sync.json` into the vault Worklog (unless `auto_sync.flush_on_session_start` is `false`), and — only if `site_audit.sites` is configured — flags stale site-health reports. Also opt-in: overdue rows in a Publishing Calendar note (`publishing_calendar.path`) and Syncthing vault-sync problems such as a disconnected peer or folder errors (`syncthing_health.enabled`). Prints nothing when all is current. |
 
 ```jsonc
 // ~/.claude/settings.json
@@ -207,6 +207,8 @@ If you make commits directly in terminal, VS Code Source Control panel, or GitKr
 | `project_aliases` | `{ "<repo folder name>": "<vault project folder>" }` — for nested repos, monorepo subprojects, or renamed repos so commits log to the right project. |
 | `auto_sync.flush_on_session_start` | `false` disables the SessionStart auto-drain. |
 | `site_audit` | `{ "reports_dir", "cadence_days", "sites": { "<domain>": "<report slug>" } }` — opt-in staleness reminders. Empty `sites` = feature off. |
+| `publishing_calendar.path` | Vault-relative note whose queue table rows (`\| **Tue, Sep 15, 2026** \| … \| **Title** \| …`) are flagged when due and not marked Published. Unset = feature off. |
+| `syncthing_health` | `{ "enabled", "peer_name", "runbook" }` — checks the local Syncthing API (Windows) for the named peer and folder errors. `runbook` is an optional vault note named in problem messages. Off by default. |
 
 ---
 

@@ -71,6 +71,14 @@
     "cadence_days": 7,
     "sites": []
   },
+  "publishing_calendar": {
+    "path": "Areas/Publishing Calendar.md"
+  },
+  "syncthing_health": {
+    "enabled": false,
+    "peer_name": "vault-server",
+    "runbook": "Areas/Vault Sync Runbook.md"
+  },
   "global_notes": {
     "tone_and_voice": "Areas/Tone and Voice.md",
     "design_tokens": "Areas/Design Tokens.md",
