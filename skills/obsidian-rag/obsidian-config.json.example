@@ -36,7 +36,7 @@
   "site_audit": {
     "reports_dir": "Areas/Audits",
     "cadence_days": 7,
-    "sites": []
+    "sites": {}
   },
   "daily_inbox": {
     "path": "00-INBOX/Daily Inbox.md"

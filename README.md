@@ -30,7 +30,14 @@ camwyn-agent-skills/
 │
 ├── rules/                         # Autonomous agent behavioral rules
 │   ├── obsidian-live-sync.md      # Auto-sync on commits, tasks, and decisions
-│   └── content-mirror-sync.md     # Keep declared repo<->vault content mirrors from drifting
+│   ├── content-mirror-sync.md     # Keep declared repo<->vault content mirrors from drifting
+│   ├── git-writing.md             # Commit/PR voice: Conventional Commits, no AI slop
+│   ├── atomic-commit-workflow.md  # Docs -> scaffold -> red -> green -> refactor commit order
+│   ├── file-edit-hygiene.md       # Preserve encoding and line endings in scripted rewrites
+│   ├── frontend-reactive-state.md # Native CSS first; prop-for-that for runtime state
+│   ├── pre-launch-ux-gate.md      # Run website-audit before calling UI work done
+│   ├── publishing-calendar-cadence.md # Surface due calendar rows (publishing_calendar.path)
+│   └── site-audit-cadence.md      # Catch-up site audits for site_audit.sites
 │
 ├── hooks/                         # Claude Code hook adapters (wire into ~/.claude/settings.json)
 │   ├── cc-session-start.ps1       # SessionStart: briefing + auto-drain the live-sync queue
